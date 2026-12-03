@@ -913,3 +913,67 @@ h3 {
         font-size: 1.1rem;
     }
 }
+
+/* Project card layout */
+
+.project-card {
+    min-height: 390px;
+}
+
+.project-description {
+    color: var(--muted);
+    margin-bottom: 20px;
+}
+
+.project-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.project-status .status-dot {
+    width: 9px;
+    height: 9px;
+    margin: 0;
+    background: #48a878;
+}
+
+.project-status .status-in-progress {
+    background: #e5a23c;
+}
+
+.project-footer {
+    margin-top: 20px;
+    padding-top: 17px;
+    border-top: 1px solid var(--border);
+}
+
+.project-footer a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.project-footer a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive project cards */
+
+@media (max-width: 850px) {
+    .projects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .projects-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .project-card {
+        min-height: 350px;
+    }
+}
