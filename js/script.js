@@ -9,6 +9,8 @@ menuToggle.addEventListener("click", () => {
     menuToggle.textContent = isOpen ? "✕" : "☰";
 });
 
+
+
 // Close the mobile menu after selecting a navigation link
 document.querySelectorAll(".nav-links a").forEach((link) => {
     link.addEventListener("click", () => {
