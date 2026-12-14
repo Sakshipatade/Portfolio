@@ -19,24 +19,24 @@ document.querySelectorAll(".nav-links a").forEach((link) => {
 });
 
 
-// Contact Form
-const contactForm = document.getElementById("contact-form");
+// // Contact Form
+// const contactForm = document.getElementById("contact-form");
 
-contactForm.addEventListener("submit", (event) => {
-    event.preventDefault();
+// contactForm.addEventListener("submit", (event) => {
+//     event.preventDefault();
 
-    const name = document.getElementById("name").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const message = document.getElementById("message").value.trim();
+//     const name = document.getElementById("name").value.trim();
+//     const email = document.getElementById("email").value.trim();
+//     const message = document.getElementById("message").value.trim();
 
-    const subject = encodeURIComponent(`Portfolio Contact - ${name}`);
+//     const subject = encodeURIComponent(`Portfolio Contact - ${name}`);
 
-    const body = encodeURIComponent(
-        `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`
-    );
+//     const body = encodeURIComponent(
+//         `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`
+//     );
 
-    const mailtoLink =
-        `mailto:sakshivpatade@gmail.com?subject=${subject}&body=${body}`;
+//     const mailtoLink =
+//         `mailto:sakshivpatade@gmail.com?subject=${subject}&body=${body}`;
 
-    window.location.href = mailtoLink;
-});
+//     window.location.href = mailtoLink;
+// });
