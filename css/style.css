@@ -731,3 +731,143 @@ p,
         font-size: 0.98rem;
     }
 }
+
+
+
+/* =========================================
+   UPDATED NAVIGATION
+========================================= */
+
+.header {
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 2px 12px rgba(37, 42, 53, 0.06);
+}
+
+.nav-links a {
+    color: #46546a;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 5px;
+    transition: color 0.2s ease,
+                background-color 0.2s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+.nav-links .nav-contact {
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.nav-links .nav-contact:hover,
+.nav-links .nav-contact.active {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+/* =========================================
+   CIRCULAR PROFILE IMAGE
+========================================= */
+
+.hero-image {
+    width: 320px;
+    max-width: 100%;
+}
+
+.hero-image img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 5px solid #ffffff;
+    box-shadow: 0 12px 35px rgba(37, 42, 53, 0.12);
+}
+
+/* =========================================
+   ABOUT ME TITLE UNDERLINE
+========================================= */
+
+#about .section-title {
+    display: inline-block;
+    position: relative;
+    padding-bottom: 12px;
+    margin-bottom: 35px;
+}
+
+#about .section-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 75px;
+    height: 4px;
+    border-radius: 5px;
+    background: var(--accent);
+}
+
+/* =========================================
+   BLOGS BUTTON ON HOMEPAGE
+========================================= */
+
+.all-blogs-action {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.all-blogs-action .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.all-blogs-action .btn i {
+    transition: transform 0.2s ease;
+}
+
+.all-blogs-action .btn:hover i {
+    transform: translateX(5px);
+}
+
+/* =========================================
+   SCROLL POSITION FOR STICKY NAVBAR
+========================================= */
+
+section[id] {
+    scroll-margin-top: 90px;
+}
+
+/* =========================================
+   RESPONSIVE OVERRIDES
+========================================= */
+
+@media (max-width: 650px) {
+
+    .hero-image {
+        width: 250px;
+    }
+
+    .hero-image img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+    }
+
+    .nav-links a {
+        display: block;
+        width: 100%;
+        padding: 9px 12px;
+    }
+
+    .nav-links {
+        background: #ffffff;
+        box-shadow: 0 8px 15px rgba(37, 42, 53, 0.08);
+    }
+
+}
