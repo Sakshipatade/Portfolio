@@ -821,7 +821,7 @@ p,
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 75px;
+    width: 200px;
     height: 4px;
     border-radius: 5px;
     background: var(--accent);
@@ -899,7 +899,7 @@ section[id] {
 
 .logo {
     flex-shrink: 0;
-    margin-right: 80px;
+    margin-right: 200px;
 }
 
 .nav-links {
