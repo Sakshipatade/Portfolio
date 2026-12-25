@@ -79,20 +79,39 @@
 
 /* Read Article Button */
 
-.blog-footer a {
-    display: inline-block;
-    padding: 9px 15px;
+
+.blog-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.blog-footer span {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.read-article-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
     background: var(--accent);
     color: var(--white);
     border: 1px solid var(--accent);
     border-radius: 5px;
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     font-weight: 600;
     text-decoration: none;
-    transition: background 0.2s, color 0.2s;
+    transition: all 0.2s ease;
 }
 
-.blog-footer a:hover {
+.read-article-btn:hover {
     background: transparent;
     color: var(--accent);
 }

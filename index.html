@@ -8,6 +8,7 @@
     <meta name="description" content="Portfolio of Sakshi Patade, Python Backend Developer.">
     <title>Sakshi Patade | Portfolio</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/blog.css">
     <link rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
@@ -30,7 +31,7 @@
                 <li><a href="#career-objective">Career Objective</a></li>
                 <li><a href="#skills">Skills</a></li>
                 <li><a href="#projects">Projects</a></li>
-                <li><a href="blogs/index.html">Blogs</a></li>
+                <li><a href="#blogs">Blogs</a></li>
                 <li><a href="#experience">Experience</a></li>
                 <li><a href="#education">Education</a></li>
                 <li><a href="#achievements">Achievements</a></li>
@@ -308,82 +309,79 @@
 </section>
 
 
-        <!-- Blogs Section -->
-        <section class="section container" id="blogs">
 
-            <p class="eyebrow">THOUGHTS & TECHNICAL WRITING</p>
-            <h2 class="section-title">Blogs & Articles</h2>
+<!-- Blogs Section -->
+<section class="section container" id="blogs">
 
-            <p class="blog-intro">
-                Exploring technologies, sharing practical implementations,
-                and documenting my development experience.
+    <p class="eyebrow">MY TECHNICAL WRITING</p>
+    <h2 class="section-title">Blogs & Articles</h2>
+
+    <p class="blog-intro">
+        Sharing my practical experience with programming,
+        backend development, databases and the technologies
+        I've worked with.
+    </p>
+
+    <div class="blogs-grid">
+
+        <article class="blog-card">
+            <span class="blog-category">Backend Development</span>
+
+            <h3>Building REST APIs with FastAPI</h3>
+
+            <p>
+                Understanding REST API development through
+                practical implementation using FastAPI.
             </p>
 
-            <div class="blogs-grid">
-
-                <article class="blog-card">
-                    <span class="blog-category">Backend Development</span>
-
-                    <h3>Building REST APIs with FastAPI</h3>
-
-                    <p>
-                        Understanding REST API development, routing,
-                        HTTP methods, request handling and responses.
-                    </p>
-
-                    <div class="blog-footer">
-                        <span>Python · FastAPI</span>
-                        <a href="blogs/fastapi-rest-apis.html">
-                            Read Article →
-                        </a>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <span class="blog-category">Database</span>
-
-                    <h3>Working with SQLAlchemy ORM</h3>
-
-                    <p>
-                        Exploring how SQLAlchemy ORM connects Python
-                        applications with relational databases.
-                    </p>
-
-                    <div class="blog-footer">
-                        <span>SQLAlchemy · PostgreSQL</span>
-                        <a href="blogs/sqlalchemy-orm.html">
-                            Read Article →
-                        </a>
-                    </div>
-                </article>
-
-                <article class="blog-card">
-                    <span class="blog-category">Authentication</span>
-
-                    <h3>Implementing JWT Authentication</h3>
-
-                    <p>
-                        Understanding token-based authentication and
-                        securing backend API endpoints.
-                    </p>
-
-                    <div class="blog-footer">
-                        <span>Python · FastAPI</span>
-                        <a href="blogs/jwt-authentication.html">
-                            Read Article →
-                        </a>
-                    </div>
-                </article>
-
-            </div>
-
-            <div class="all-blogs-link">
-                <a href="blogs/index.html" class="btn btn-secondary">
-                    View All Articles →
+            <div class="blog-footer">
+                <span>Python · FastAPI</span>
+                <a href="blogs/fastapi-rest-apis.html" class="read-article-btn">
+                    Read Article
                 </a>
             </div>
+        </article>
 
-        </section>
+        <article class="blog-card">
+            <span class="blog-category">Database</span>
+
+            <h3>Working with SQLAlchemy ORM</h3>
+
+            <p>
+                Understanding ORM concepts and interacting
+                with relational databases using Python.
+            </p>
+
+            <div class="blog-footer">
+                <span>SQLAlchemy · PostgreSQL</span>
+                <a href="blogs/sqlalchemy-orm.html" class="read-article-btn">
+                    Read Article
+                </a>
+            </div>
+        </article>
+
+        <article class="blog-card">
+            <span class="blog-category">Authentication</span>
+
+            <h3>Implementing JWT Authentication</h3>
+
+            <p>
+                Exploring token-based authentication and
+                securing backend API endpoints.
+            </p>
+
+            <div class="blog-footer">
+                <span>Python · FastAPI</span>
+                <a href="blogs/jwt-authentication.html" class="read-article-btn">
+                    Read Article
+                </a>
+            </div>
+        </article>
+
+    </div>
+
+</section>
+
 
 
         <!-- Experience -->
