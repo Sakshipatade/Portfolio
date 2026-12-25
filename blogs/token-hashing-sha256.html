@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Why I store SHA-256 hashes of authentication tokens instead of storing plain tokens in PostgreSQL.">
+
+    <title>Why I Hash Authentication Tokens | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Python Security</p>
+
+                <h1>Why I Store SHA-256 Token Hashes Instead of Plain Tokens</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | Security
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    While implementing token-based authentication in my
+                    FastAPI application, I needed to decide how to store
+                    generated authentication tokens in PostgreSQL.
+                </p>
+
+                <p>
+                    One option was to store the original token directly
+                    in the database. However, I wanted to avoid keeping
+                    reusable authentication credentials in plain text.
+                </p>
+
+                <p>
+                    So I decided to store the SHA-256 hash of each token
+                    instead of the original token.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Why Not Store Plain Tokens?</h2>
+
+                <p>
+                    An authentication token works like a credential.
+                    Anyone who obtains a valid token may be able to
+                    access the account associated with it.
+                </p>
+
+                <p>
+                    If I stored the original tokens directly in the
+                    database and someone gained access to the session
+                    records, those tokens could potentially be used
+                    to impersonate users.
+                </p>
+
+                <p>
+                    To reduce this risk, I chose to store only token
+                    hashes in my database.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Using Python's hashlib Module</h2>
+
+                <p>
+                    Python provides the built-in <code>hashlib</code>
+                    module, which supports cryptographic hash
+                    algorithms such as SHA-256.
+                </p>
+
+                <p>
+                    I imported it in my <code>security.py</code> file:
+                </p>
+
+                <pre><code>import hashlib</code></pre>
+
+                <p>
+                    Then I created a function to hash authentication
+                    tokens:
+                </p>
+
+                <pre><code>def hashToken(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()</code></pre>
+
+                <p>
+                    Here's what happens in this function:
+                </p>
+
+                <ul>
+                    <li><code>token.encode()</code> converts the string into bytes.</li>
+                    <li><code>hashlib.sha256()</code> calculates the SHA-256 hash.</li>
+                    <li><code>hexdigest()</code> returns the hash as a hexadecimal string.</li>
+                </ul>
+
+                <p>
+                    SHA-256 produces a fixed-length hash represented
+                    by 64 hexadecimal characters.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Storing the Token Hash in PostgreSQL</h2>
+
+                <p>
+                    After generating a random token during login,
+                    I immediately calculated its hash.
+                </p>
+
+                <pre><code>token = secrets.token_urlsafe(32)
+
+token_hash = hashToken(token)</code></pre>
+
+                <p>
+                    I then stored the hash in my
+                    <code>UserSession</code> model:
+                </p>
+
+                <pre><code>new_session = UserSession(
+    user_id=user.user_id,
+    token_hash=token_hash,
+    expires_at=expires_at
+)
+
+db.add(new_session)
+db.commit()</code></pre>
+
+                <p>
+                    My <code>user_sessions</code> table contains a
+                    <code>token_hash</code> column instead of a column
+                    containing the original token.
+                </p>
+
+                <p>
+                    The original token is returned to the client after
+                    successful login, while the database stores only
+                    its hash.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. How Do I Validate the Token Later?</h2>
+
+                <p>
+                    An important question I had was: if I store only
+                    the hash, how can I validate the original token
+                    when the user makes another request?
+                </p>
+
+                <p>
+                    The solution is to hash the token again when it
+                    arrives from the client.
+                </p>
+
+                <pre><code>token_id = credentials.credentials
+
+token_hash = hashToken(token_id)</code></pre>
+
+                <p>
+                    I then use that hash to search for the matching
+                    session record in PostgreSQL.
+                </p>
+
+                <pre><code>session = db.scalar(
+    select(UserSession).where(
+        UserSession.token_hash == token_hash,
+        UserSession.is_revoked.is_(False),
+        UserSession.expires_at > datetime.now(timezone.utc)
+    )
+)</code></pre>
+
+                <p>
+                    Since SHA-256 produces the same hash for the same
+                    input, hashing the received token allows me to
+                    compare it with the stored hash.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Why SHA-256 Works for My Token Hashing</h2>
+
+                <p>
+                    Passwords and randomly generated authentication
+                    tokens have different security requirements.
+                </p>
+
+                <p>
+                    For passwords, I use Argon2 through
+                    <code>pwdlib</code>, because passwords may be
+                    weak or predictable and need a deliberately
+                    expensive hashing algorithm.
+                </p>
+
+                <p>
+                    My authentication tokens, on the other hand,
+                    are generated using
+                    <code>secrets.token_urlsafe(32)</code>, which
+                    provides a high-entropy random value.
+                </p>
+
+                <p>
+                    For these randomly generated tokens, SHA-256
+                    provides a fast way to calculate a one-way hash
+                    that I can compare during session validation.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. What I Learned</h2>
+
+                <p>
+                    While implementing this, I learned that storing
+                    a token's hash instead of the original token
+                    reduces the risk of exposing reusable credentials
+                    if the session database is accessed by an
+                    unauthorized person.
+                </p>
+
+                <p>
+                    I also understood how hashing can be used not
+                    only for passwords but also for securely
+                    identifying randomly generated tokens.
+                </p>
+
+                <p>
+                    Most importantly, I learned that generating
+                    a secure token and storing it securely are
+                    two separate responsibilities.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    By using SHA-256, I was able to store token
+                    hashes in PostgreSQL and validate incoming
+                    bearer tokens without storing their original
+                    values in the database.
+                </p>
+
+                <p>
+                    This became an important part of my
+                    database-backed authentication system.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

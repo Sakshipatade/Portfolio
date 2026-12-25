@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I implemented single-session and all-session logout using database-backed sessions in FastAPI.">
+
+    <title>Implementing Logout in FastAPI | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+
+                <h1>Implementing Single-Session and All-Session Logout</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | PostgreSQL
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    After implementing login and session validation,
+                    I needed to handle logout properly.
+                </p>
+
+                <p>
+                    In my application, authentication is based on
+                    database-backed sessions. This means that logging
+                    out should do more than just remove a token from
+                    the frontend. The backend must also invalidate
+                    the corresponding session in the database.
+                </p>
+
+                <p>
+                    I implemented two logout operations:
+                </p>
+
+                <ul>
+                    <li>Logout from the current session.</li>
+                    <li>Logout from all active sessions of the user.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>1. Understanding Session Revocation</h2>
+
+                <p>
+                    My <code>UserSession</code> model contains an
+                    <code>is_revoked</code> field.
+                </p>
+
+                <p>
+                    When a user logs out, I update this field to
+                    <code>True</code>. During authentication,
+                    <code>getCurrentSession()</code> only retrieves
+                    sessions where <code>is_revoked</code> is
+                    <code>False</code>.
+                </p>
+
+                <p>
+                    Therefore, once a session is revoked, its token
+                    can no longer be used to authenticate requests.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Logging Out from the Current Session</h2>
+
+                <p>
+                    For normal logout, I only want to revoke the
+                    session associated with the token used in
+                    the current request.
+                </p>
+
+                <p>
+                    I use <code>getCurrentSession()</code> as a
+                    dependency to retrieve that session.
+                </p>
+
+                <pre><code>def logout(
+    db: dbSession,
+    current_session: UserSession | None = Depends(getCurrentSession)
+):
+    if current_session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Not authenticated"
+        )</code></pre>
+
+                <p>
+                    If no valid session exists, the request is
+                    rejected with HTTP 401.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Revoking the Current Session</h2>
+
+                <p>
+                    Once I have the current session, I update
+                    its <code>is_revoked</code> field and commit
+                    the change.
+                </p>
+
+                <pre><code>try:
+    current_session.is_revoked = True
+    db.commit()
+
+except SQLAlchemyError as exc:
+    db.rollback()
+    raise HTTPException(
+        status_code=500,
+        detail="Failed to logout"
+    ) from exc</code></pre>
+
+                <p>
+                    I used <code>db.rollback()</code> if the
+                    database operation fails, so the transaction
+                    does not remain in a failed state.
+                </p>
+
+                <p>
+                    After a successful commit, the current
+                    session is revoked. Other sessions are
+                    not affected by this operation.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Logging Out from All Sessions</h2>
+
+                <p>
+                    I also implemented an option to log out
+                    from all active sessions belonging to
+                    the authenticated user.
+                </p>
+
+                <p>
+                    For this operation, I use
+                    <code>getCurrentUser()</code> as a dependency.
+                    This gives me the currently authenticated
+                    user, whose ID I use to find their sessions.
+                </p>
+
+                <pre><code>def logoutAll(
+    db: dbSession,
+    current_user: User | None = Depends(getCurrentUser)
+):
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Not authenticated"
+        )</code></pre>
+            </section>
+
+            <section>
+                <h2>5. Revoking All Active Sessions</h2>
+
+                <p>
+                    I used SQLAlchemy's <code>update()</code>
+                    statement to revoke every active session
+                    belonging to the current user.
+                </p>
+
+                <pre><code>result = db.execute(
+    update(UserSession)
+    .where(
+        UserSession.user_id == current_user.user_id,
+        UserSession.is_revoked.is_(False)
+    )
+    .values(is_revoked=True)
+)
+
+revoked_count = result.rowcount
+db.commit()</code></pre>
+
+                <p>
+                    The query has two conditions:
+                </p>
+
+                <ul>
+                    <li>
+                        <code>user_id</code> must match the
+                        currently authenticated user.
+                    </li>
+                    <li>
+                        <code>is_revoked</code> must be
+                        <code>False</code>, so only active
+                        sessions are updated.
+                    </li>
+                </ul>
+
+                <p>
+                    I also use <code>result.rowcount</code>
+                    to get the number of rows affected by
+                    the update.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. Returning the Logout Result</h2>
+
+                <p>
+                    After committing the update, I return
+                    a response containing a message and the
+                    number of sessions revoked.
+                </p>
+
+                <pre><code>return JSONResponse(
+    status_code=200,
+    content={
+        "msg": "Logout from all sessions successful",
+        "revoked_sessions": revoked_count
+    }
+)</code></pre>
+
+                <p>
+                    This gives the client information about
+                    the completed logout operation.
+                </p>
+            </section>
+
+            <section>
+                <h2>7. Difference Between the Two Operations</h2>
+
+                <ul>
+                    <li>
+                        <strong>Current-session logout:</strong>
+                        Revokes only the session associated
+                        with the current request's token.
+                    </li>
+                    <li>
+                        <strong>All-session logout:</strong>
+                        Revokes every active session belonging
+                        to the authenticated user.
+                    </li>
+                </ul>
+
+                <p>
+                    Since my login implementation also revokes
+                    previous active sessions before creating
+                    a new one, normally only the latest login
+                    session remains active for a user.
+                    The all-session operation still provides
+                    a way to invalidate every active session
+                    associated with that account.
+                </p>
+            </section>
+
+            <section>
+                <h2>8. What I Learned</h2>
+
+                <p>
+                    Implementing logout helped me understand
+                    why authentication sessions need to be
+                    managed on the backend.
+                </p>
+
+                <p>
+                    I learned how to update individual ORM
+                    objects, execute bulk SQLAlchemy updates,
+                    handle database transactions, and use
+                    affected row counts.
+                </p>
+
+                <p>
+                    Most importantly, I understood that
+                    removing a token from the client is not
+                    enough. The backend must also revoke
+                    the associated session so that the
+                    token cannot be reused.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    By implementing both logout operations,
+                    I added control over how authentication
+                    sessions are invalidated in my application.
+                </p>
+
+                <p>
+                    Keeping session revocation in PostgreSQL
+                    allows the backend to reject revoked
+                    tokens during future authentication
+                    checks.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

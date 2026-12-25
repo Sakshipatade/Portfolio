@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I used FastAPI HTTPBearer to extract authentication tokens from HTTP requests.">
+
+    <title>Using HTTPBearer in FastAPI | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">FastAPI</p>
+
+                <h1>Extracting Bearer Tokens with FastAPI's HTTPBearer</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | Authentication
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    After implementing login and generating authentication
+                    tokens, I needed a way to receive those tokens whenever
+                    a user made a request to a protected API endpoint.
+                </p>
+
+                <p>
+                    HTTP requests can carry authentication credentials
+                    through the <code>Authorization</code> header.
+                    In my application, I used the Bearer authentication
+                    scheme to send tokens from the frontend to the backend.
+                </p>
+
+                <p>
+                    FastAPI provides <code>HTTPBearer</code> to extract
+                    Bearer credentials from incoming requests.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. What Is Bearer Authentication?</h2>
+
+                <p>
+                    Bearer authentication is an HTTP authentication
+                    scheme in which the client sends a token in the
+                    <code>Authorization</code> header.
+                </p>
+
+                <p>
+                    The request header follows this format:
+                </p>
+
+                <pre><code>Authorization: Bearer &lt;your-token&gt;</code></pre>
+
+                <p>
+                    The word <code>Bearer</code> identifies the
+                    authentication scheme, while the value after it
+                    is the token used by the backend to identify
+                    the session.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Importing HTTPBearer</h2>
+
+                <p>
+                    I imported <code>HTTPBearer</code> and
+                    <code>HTTPAuthorizationCredentials</code> from
+                    FastAPI's security module.
+                </p>
+
+                <pre><code>from fastapi.security import (
+    HTTPBearer,
+    HTTPAuthorizationCredentials
+)</code></pre>
+
+                <p>
+                    I then created the security dependency:
+                </p>
+
+                <pre><code>security = HTTPBearer(auto_error=False)</code></pre>
+
+                <p>
+                    The <code>HTTPBearer</code> class handles extracting
+                    Bearer credentials from the request.
+                </p>
+
+                <p>
+                    I used <code>auto_error=False</code> so that a
+                    missing or unsupported Bearer credential does
+                    not immediately produce an automatic error response.
+                    Instead, the dependency can receive
+                    <code>None</code>, allowing me to handle missing
+                    credentials in my own authentication logic.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Extracting the Token from a Request</h2>
+
+                <p>
+                    I used the <code>security</code> dependency inside
+                    my <code>getCurrentSession()</code> function.
+                </p>
+
+                <pre><code>def getCurrentSession(
+    db: dbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security)
+):
+    if credentials is None:
+        return None
+
+    token_id = credentials.credentials
+
+    if not token_id:
+        return None</code></pre>
+
+                <p>
+                    FastAPI resolves the dependency and provides the
+                    extracted credentials as an
+                    <code>HTTPAuthorizationCredentials</code> object.
+                </p>
+
+                <p>
+                    I use its <code>credentials</code> attribute to
+                    retrieve the actual token, without the
+                    <code>Bearer</code> prefix.
+                </p>
+
+                <p>
+                    If credentials are missing, the function returns
+                    <code>None</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Understanding Dependency Injection</h2>
+
+                <p>
+                    One thing I found useful about FastAPI was its
+                    dependency injection system.
+                </p>
+
+                <p>
+                    Instead of manually reading the request headers
+                    in every endpoint, I defined the security
+                    dependency once and reused it inside my
+                    authentication function.
+                </p>
+
+                <p>
+                    FastAPI automatically resolves
+                    <code>Depends(security)</code> and passes the
+                    resulting credentials to the function.
+                </p>
+
+                <p>
+                    This kept token extraction separate from the
+                    actual session validation logic.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. What I Learned</h2>
+
+                <p>
+                    While implementing this, I learned how
+                    authentication credentials are transmitted
+                    through HTTP headers and how FastAPI's
+                    <code>HTTPBearer</code> dependency extracts them.
+                </p>
+
+                <p>
+                    I also understood how
+                    <code>HTTPAuthorizationCredentials</code>
+                    provides access to the authentication scheme
+                    and the token separately.
+                </p>
+
+                <p>
+                    Most importantly, I learned that extracting
+                    a token and validating it are two different
+                    responsibilities. HTTPBearer extracts the
+                    credential, while my application checks
+                    whether its associated session is valid.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    Using <code>HTTPBearer</code> helped me
+                    integrate Bearer token authentication into
+                    my FastAPI application without manually
+                    parsing the Authorization header.
+                </p>
+
+                <p>
+                    It also made my authentication logic easier
+                    to organize and reuse across protected API
+                    endpoints.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

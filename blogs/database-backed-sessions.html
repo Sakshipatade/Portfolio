@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I implemented database-backed authentication sessions with a seven-day expiry using FastAPI, SQLAlchemy, and PostgreSQL.">
+
+    <title>Database-Backed Sessions | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+
+                <h1>Implementing Database-Backed Login Sessions with a Seven-Day Expiry</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | FastAPI | SQLAlchemy | PostgreSQL
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    After implementing password verification and secure
+                    token generation, I needed a way to manage users'
+                    login sessions.
+                </p>
+
+                <p>
+                    I wanted the backend to know which users were logged
+                    in, when their sessions would expire, and whether
+                    a session had been revoked.
+                </p>
+
+                <p>
+                    Instead of keeping session information in memory,
+                    I decided to store it in PostgreSQL using SQLAlchemy.
+                    This allowed me to manage sessions through database
+                    records.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Creating the UserSession Model</h2>
+
+                <p>
+                    I created a separate <code>UserSession</code> model
+                    to represent login sessions in the database.
+                </p>
+
+                <pre><code>class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    session_id: Mapped[int] = mapped_column(
+        Identity(always=True), primary_key=True
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE")
+    )
+
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    is_revoked: Mapped[bool] = mapped_column(
+        Boolean, server_default=false()
+    )</code></pre>
+
+                <p>
+                    Each session has its own primary key and is associated
+                    with a user through <code>user_id</code>.
+                </p>
+
+                <p>
+                    I store the token hash instead of the original token.
+                    The <code>expires_at</code> column tracks when the
+                    session becomes invalid, while
+                    <code>is_revoked</code> helps me identify sessions
+                    that have been manually invalidated.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Setting the Session Expiry</h2>
+
+                <p>
+                    I decided to give login sessions a validity period
+                    of seven days.
+                </p>
+
+                <p>
+                    To calculate the expiry time, I used Python's
+                    <code>datetime</code> and <code>timedelta</code>
+                    modules.
+                </p>
+
+                <pre><code>expires_at = (
+    datetime.now(timezone.utc) + timedelta(days=7)
+)</code></pre>
+
+                <p>
+                    <code>datetime.now(timezone.utc)</code> gives the
+                    current time in UTC, and
+                    <code>timedelta(days=7)</code> represents a
+                    duration of seven days.
+                </p>
+
+                <p>
+                    Adding them gives me the timestamp at which the
+                    session should expire.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Creating a Session During Login</h2>
+
+                <p>
+                    After verifying the user's password, I generate
+                    a secure random token and calculate its SHA-256
+                    hash.
+                </p>
+
+                <p>
+                    Then I create a new session record using the
+                    user's ID, token hash, and calculated expiry time.
+                </p>
+
+                <pre><code>token = secrets.token_urlsafe(32)
+
+token_hash = hashToken(token)
+
+expires_at = (
+    datetime.now(timezone.utc) + timedelta(days=7)
+)
+
+new_session = UserSession(
+    user_id=user.user_id,
+    token_hash=token_hash,
+    expires_at=expires_at
+)
+
+db.add(new_session)
+db.commit()</code></pre>
+
+                <p>
+                    Here, <code>db.add()</code> adds the session object
+                    to the SQLAlchemy session, and
+                    <code>db.commit()</code> saves the changes to
+                    PostgreSQL.
+                </p>
+
+                <p>
+                    After successfully creating the database session,
+                    I return the original token to the client.
+                    The database stores only its hash.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Revoking Previous Active Sessions</h2>
+
+                <p>
+                    In my login implementation, I also chose to revoke
+                    a user's previous active sessions when they log in
+                    again.
+                </p>
+
+                <pre><code>db.execute(
+    update(UserSession)
+    .where(
+        UserSession.user_id == user.user_id,
+        UserSession.is_revoked.is_(False)
+    )
+    .values(is_revoked=True)
+)</code></pre>
+
+                <p>
+                    This query updates the existing active sessions
+                    belonging to that user and marks them as revoked.
+                </p>
+
+                <p>
+                    I then create a new session for the current login.
+                    This means a new successful login invalidates
+                    the user's previously active sessions.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Handling Database Errors</h2>
+
+                <p>
+                    Since session creation involves database operations,
+                    I wrapped the operations in a
+                    <code>try-except</code> block.
+                </p>
+
+                <pre><code>except SQLAlchemyError as exc:
+    db.rollback()
+
+    raise HTTPException(
+        detail="Failed to create login session",
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+    ) from exc</code></pre>
+
+                <p>
+                    If a database error occurs, I use
+                    <code>db.rollback()</code> to undo the uncommitted
+                    transaction changes.
+                </p>
+
+                <p>
+                    This is important because I don't want partially
+                    completed session changes to remain in the current
+                    transaction.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. What I Learned</h2>
+
+                <p>
+                    Implementing database-backed sessions helped me
+                    understand how authentication state can be
+                    managed using database records.
+                </p>
+
+                <p>
+                    I learned how to associate sessions with users,
+                    calculate expiry timestamps, revoke previous
+                    sessions, and handle database transactions.
+                </p>
+
+                <p>
+                    I also understood that token generation and
+                    session management are different parts of
+                    authentication. A token identifies a session,
+                    while the database record determines whether
+                    that session is still valid.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    By storing session information in PostgreSQL,
+                    I could manage login sessions beyond a single
+                    API request.
+                </p>
+
+                <p>
+                    This implementation gave me practical experience
+                    with SQLAlchemy models, database transactions,
+                    session expiry, and token-based authentication
+                    in FastAPI.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

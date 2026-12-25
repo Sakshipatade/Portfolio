@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="What I learned while implementing token-based authentication and database-backed sessions in my FastAPI application.">
+
+    <title>What I Learned While Implementing Authentication | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Learning Experience</p>
+
+                <h1>What I Learned While Implementing Authentication in FastAPI</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | PostgreSQL
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    Authentication was one of the important features
+                    I implemented in my social networking application.
+                    Initially, I understood authentication as checking
+                    whether a user had logged in or not. But while
+                    implementing it, I realized that there are several
+                    things involved in managing authentication properly.
+                </p>
+
+                <p>
+                    I wanted users to log in, access protected endpoints,
+                    and log out securely. I also wanted the backend to
+                    manage sessions instead of relying only on the
+                    frontend.
+                </p>
+
+                <p>
+                    In this article, I am sharing the main concepts
+                    I learned while building this authentication system.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Understanding the Complete Authentication Flow</h2>
+
+                <p>
+                    Before implementing authentication, I needed
+                    to understand how the different parts work
+                    together.
+                </p>
+
+                <p>
+                    The flow I implemented looks like this:
+                </p>
+
+                <ol>
+                    <li>
+                        The user sends their username and password
+                        to the login endpoint.
+                    </li>
+                    <li>
+                        The backend retrieves the user and verifies
+                        the password.
+                    </li>
+                    <li>
+                        A secure random token is generated.
+                    </li>
+                    <li>
+                        The token is hashed and its session record
+                        is stored in PostgreSQL.
+                    </li>
+                    <li>
+                        The original token is returned to the client.
+                    </li>
+                    <li>
+                        The client sends the token through the
+                        Authorization header in future requests.
+                    </li>
+                    <li>
+                        The backend hashes the received token and
+                        checks whether its session is still valid.
+                    </li>
+                    <li>
+                        The associated user is retrieved and used
+                        by protected endpoints.
+                    </li>
+                </ol>
+
+                <p>
+                    Understanding this flow helped me connect
+                    individual functions into one authentication
+                    system.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Password Hashing Is Different from Token Hashing</h2>
+
+                <p>
+                    One important thing I learned was that passwords
+                    and authentication tokens should not be handled
+                    in exactly the same way.
+                </p>
+
+                <p>
+                    For passwords, I used <code>pwdlib</code> with
+                    Argon2 hashing. Passwords need a password-hashing
+                    algorithm designed to make brute-force guessing
+                    more expensive.
+                </p>
+
+                <p>
+                    For randomly generated authentication tokens,
+                    I used SHA-256 to calculate a hash before storing
+                    them in the database.
+                </p>
+
+                <p>
+                    Since these tokens are generated using
+                    <code>secrets.token_urlsafe(32)</code>, they
+                    have high randomness and are not human-created
+                    passwords.
+                </p>
+
+                <p>
+                    This helped me understand why different types
+                    of credentials can require different security
+                    approaches.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Why I Used Database-Backed Sessions</h2>
+
+                <p>
+                    I wanted the backend to have control over
+                    whether a login session was still valid.
+                    For that reason, I created a separate
+                    <code>UserSession</code> model.
+                </p>
+
+                <p>
+                    Each session stores information such as:
+                </p>
+
+                <ul>
+                    <li>Associated user ID</li>
+                    <li>Token hash</li>
+                    <li>Session creation time</li>
+                    <li>Session expiry time</li>
+                    <li>Revocation status</li>
+                </ul>
+
+                <p>
+                    This allowed me to check the database whenever
+                    a protected request arrived.
+                </p>
+
+                <p>
+                    I also implemented a seven-day expiry and
+                    revoked previous active sessions when a
+                    user logged in again.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Understanding FastAPI Dependencies</h2>
+
+                <p>
+                    FastAPI's dependency injection system helped
+                    me organize the authentication code.
+                </p>
+
+                <p>
+                    I created two main reusable functions:
+                </p>
+
+                <ul>
+                    <li>
+                        <code>getCurrentSession()</code> extracts
+                        the Bearer token, hashes it, and checks
+                        whether its session is valid.
+                    </li>
+                    <li>
+                        <code>getCurrentUser()</code> uses the
+                        validated session to retrieve the
+                        associated user and check whether the
+                        account is active.
+                    </li>
+                </ul>
+
+                <p>
+                    I can use these functions as dependencies
+                    in different endpoints instead of repeating
+                    authentication logic everywhere.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Authentication and Authorization Are Different</h2>
+
+                <p>
+                    Another important concept I understood
+                    was the difference between authentication
+                    and authorization.
+                </p>
+
+                <p>
+                    Authentication verifies who is making
+                    the request. Authorization determines
+                    whether that user is allowed to perform
+                    a particular operation.
+                </p>
+
+                <p>
+                    For example, in my application, a user
+                    may be authenticated but should not be
+                    allowed to edit or delete another user's
+                    post.
+                </p>
+
+                <p>
+                    I implemented ownership checks in
+                    application endpoints to restrict these
+                    operations to the appropriate user.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. Handling Logout and Session Revocation</h2>
+
+                <p>
+                    I implemented two logout operations:
+                    revoking the current session and revoking
+                    all active sessions belonging to a user.
+                </p>
+
+                <p>
+                    Both operations update the
+                    <code>is_revoked</code> field in the
+                    database.
+                </p>
+
+                <p>
+                    Since session validation checks this
+                    field, a revoked token can no longer
+                    be used to authenticate requests.
+                </p>
+
+                <p>
+                    This helped me understand why logout
+                    needs to be handled by the backend
+                    when using database-backed sessions.
+                </p>
+            </section>
+
+            <section>
+                <h2>7. Working with SQLAlchemy Transactions</h2>
+
+                <p>
+                    Authentication involves several database
+                    operations, such as creating sessions,
+                    revoking existing sessions, and updating
+                    session records.
+                </p>
+
+                <p>
+                    While implementing these operations,
+                    I learned to use <code>commit()</code>
+                    to save changes and <code>rollback()</code>
+                    when a database operation fails.
+                </p>
+
+                <p>
+                    I also used SQLAlchemy's
+                    <code>select()</code> and
+                    <code>update()</code> statements to
+                    retrieve and modify session records.
+                </p>
+            </section>
+
+            <section>
+                <h2>8. What Was Challenging</h2>
+
+                <p>
+                    One of the main challenges was understanding
+                    how the different parts of authentication
+                    should work together.
+                </p>
+
+                <p>
+                    Initially, I focused on generating a token
+                    after login. Later, I realized that I also
+                    needed to manage its database record,
+                    expiry, revocation, and validation.
+                </p>
+
+                <p>
+                    Another important part was understanding
+                    how FastAPI dependencies could pass
+                    the validated session and authenticated
+                    user between functions.
+                </p>
+
+                <p>
+                    Working through these parts helped me
+                    understand the implementation rather
+                    than treating authentication as just
+                    another login endpoint.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    Implementing authentication gave me
+                    practical experience with security
+                    concepts, FastAPI dependencies,
+                    SQLAlchemy, and PostgreSQL.
+                </p>
+
+                <p>
+                    More importantly, I learned how individual
+                    components such as password hashing,
+                    token generation, session validation,
+                    and session revocation fit together
+                    in a backend application.
+                </p>
+
+                <p>
+                    This implementation also gave me a
+                    better understanding of how to design
+                    and manage protected API endpoints
+                    in my future projects.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

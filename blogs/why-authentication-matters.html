@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Why I implemented authentication and authorization in my FastAPI social networking application.">
+
+    <title>Why Authentication Matters | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+
+                <h1>Why Authentication Is Important in a Backend Application</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | Backend Development
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    While building my social networking application, I wanted
+                    users to create accounts, publish posts, and interact with
+                    other users.
+                </p>
+
+                <p>
+                    But I also needed to make sure that users could access only
+                    the resources they were allowed to manage. For example,
+                    one user should not be able to edit or delete another
+                    user's post.
+                </p>
+
+                <p>
+                    This is where authentication and authorization became
+                    important parts of my backend development.
+                </p>
+            </section>
+
+            <section>
+                <h2>Why Did I Need Authentication?</h2>
+
+                <p>
+                    Without authentication, the backend would not have a
+                    reliable way to identify which user was making an API
+                    request.
+                </p>
+
+                <p>I needed a mechanism that could:</p>
+
+                <ul>
+                    <li>Verify a user's identity during login.</li>
+                    <li>Identify the user making each authenticated request.</li>
+                    <li>Restrict access to protected API endpoints.</li>
+                    <li>Associate newly created posts and comments with the correct user.</li>
+                    <li>Allow users to log out and invalidate their sessions.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>Authentication vs Authorization</h2>
+
+                <p>
+                    While implementing these features, I understood the
+                    difference between authentication and authorization.
+                </p>
+
+                <p>
+                    <strong>Authentication</strong> verifies who the user is.
+                </p>
+
+                <p>
+                    <strong>Authorization</strong> determines what the
+                    authenticated user is allowed to do.
+                </p>
+
+                <p>
+                    For example, when a user logs in, the backend verifies
+                    their credentials. When that user tries to update a post,
+                    the backend checks whether the post belongs to them.
+                </p>
+
+                <p>
+                    I implemented both checks in my application.
+                </p>
+            </section>
+
+            <section>
+                <h2>How I Used Authentication in My Application</h2>
+
+                <p>
+                    I implemented authentication in my FastAPI backend using
+                    password verification and bearer tokens.
+                </p>
+
+                <p>
+                    After a successful login, the backend generates a token
+                    and creates a corresponding session record in PostgreSQL.
+                </p>
+
+                <p>
+                    For protected API requests, the backend extracts the
+                    bearer token, validates its session, and identifies the
+                    associated user.
+                </p>
+
+                <p>
+                    I then use the authenticated user's ID when performing
+                    operations such as creating, updating, or deleting posts
+                    and comments.
+                </p>
+
+                <p>
+                    This also allows me to check resource ownership before
+                    permitting modification or deletion.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    Implementing authentication helped me understand that
+                    building API endpoints is not just about performing CRUD
+                    operations. A backend application also needs to identify
+                    users and control access to resources.
+                </p>
+
+                <p>
+                    It gave me practical experience with authentication,
+                    authorization, protected routes, and database-backed
+                    session management while developing my application.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

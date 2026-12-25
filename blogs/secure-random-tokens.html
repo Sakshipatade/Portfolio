@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I generated secure random bearer tokens using Python's secrets module in my FastAPI application.">
+
+    <title>Generating Secure Random Tokens | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Python Security</p>
+
+                <h1>Generating Secure Random Tokens Using Python's secrets Module</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | Authentication
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    After implementing password hashing in my FastAPI
+                    application, I needed a way to authenticate users
+                    after they successfully logged in.
+                </p>
+
+                <p>
+                    I didn't want users to send their username and password
+                    with every API request. Instead, I implemented
+                    bearer-token authentication.
+                </p>
+
+                <p>
+                    For this, I needed to generate a token that would be
+                    difficult to guess or predict. I used Python's
+                    built-in <code>secrets</code> module for this purpose.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Why Did I Need a Secure Token?</h2>
+
+                <p>
+                    Once a user successfully logs in, the backend needs
+                    a way to recognize that user in subsequent requests.
+                    A token acts as a credential that the client can
+                    send to the backend.
+                </p>
+
+                <p>
+                    If someone can easily predict or guess another
+                    user's token, they may be able to access that
+                    user's account. Therefore, generating unpredictable
+                    tokens is important.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Using Python's secrets Module</h2>
+
+                <p>
+                    Python provides the <code>secrets</code> module
+                    specifically for generating cryptographically
+                    strong random values suitable for security-sensitive
+                    operations.
+                </p>
+
+                <p>
+                    I imported it in my authentication router:
+                </p>
+
+                <pre><code>import secrets</code></pre>
+
+                <p>
+                    Then, inside my login endpoint, I generated a token:
+                </p>
+
+                <pre><code>token = secrets.token_urlsafe(32)</code></pre>
+
+                <p>
+                    The argument <code>32</code> specifies the number
+                    of random bytes used to generate the token.
+                    The function converts the random bytes into a
+                    URL-safe string.
+                </p>
+
+                <p>
+                    The resulting token contains characters that can
+                    safely be used in URLs and HTTP headers.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Why I Used token_urlsafe()</h2>
+
+                <p>
+                    I used <code>token_urlsafe()</code> because I needed
+                    a token that could be transmitted easily between
+                    the frontend and backend.
+                </p>
+
+                <p>
+                    It generates a string using cryptographically
+                    secure random bytes and encodes it using a
+                    URL-safe Base64 representation.
+                </p>
+
+                <p>
+                    Unlike ordinary pseudo-random functions intended
+                    for general programming tasks, the
+                    <code>secrets</code> module is designed for
+                    security-sensitive values.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Returning the Token After Login</h2>
+
+                <p>
+                    After generating the token and creating its
+                    database session, I returned it to the client
+                    using a Bearer token format.
+                </p>
+
+                <pre><code>return JSONResponse(
+    content={
+        "msg": "login successful",
+        "token": f"Bearer {token}"
+    },
+    status_code=status.HTTP_200_OK
+)</code></pre>
+
+                <p>
+                    The frontend can then use this token when making
+                    requests to protected API endpoints.
+                </p>
+
+                <p>
+                    The token is a secret credential. Anyone who
+                    obtains it may be able to use it until the
+                    corresponding session expires or is revoked.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. What I Learned</h2>
+
+                <p>
+                    While implementing token generation, I learned
+                    why security-sensitive random values should not
+                    be generated using ordinary random functions.
+                </p>
+
+                <p>
+                    I understood how Python's <code>secrets</code>
+                    module generates unpredictable values and how
+                    <code>token_urlsafe()</code> makes them suitable
+                    for transferring through HTTP requests.
+                </p>
+
+                <p>
+                    I also learned that generating a secure token
+                    is only one part of authentication. The backend
+                    must also validate, expire, and revoke tokens
+                    appropriately.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    Using <code>secrets.token_urlsafe(32)</code>
+                    gave me a straightforward way to generate
+                    cryptographically secure random tokens for
+                    my authentication system.
+                </p>
+
+                <p>
+                    This token became the credential used by my
+                    application to identify authenticated sessions
+                    in subsequent API requests.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

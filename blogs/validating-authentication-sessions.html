@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I validate bearer tokens using SQLAlchemy and database-backed sessions in FastAPI.">
+
+    <title>Validating Authentication Sessions | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+
+                <h1>Validating Authentication Sessions with FastAPI and SQLAlchemy</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | SQLAlchemy
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    After generating authentication tokens and storing
+                    their hashes in PostgreSQL, I needed a way to validate
+                    incoming tokens whenever a user accessed a protected
+                    API endpoint.
+                </p>
+
+                <p>
+                    Generating a token during login is not enough.
+                    The backend must also check whether the token belongs
+                    to an existing session, whether that session has
+                    expired, and whether it has been revoked.
+                </p>
+
+                <p>
+                    To handle these checks, I created a function called
+                    <code>getCurrentSession()</code> in my authentication
+                    router.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Receiving the Bearer Token</h2>
+
+                <p>
+                    First, I used FastAPI's <code>HTTPBearer</code>
+                    dependency to extract the authentication credentials
+                    from the request.
+                </p>
+
+                <pre><code>security = HTTPBearer(auto_error=False)</code></pre>
+
+                <p>
+                    I then used this dependency inside
+                    <code>getCurrentSession()</code>:
+                </p>
+
+                <pre><code>def getCurrentSession(
+    db: dbSession,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security)
+):
+    if credentials is None:
+        return None
+
+    token_id = credentials.credentials
+
+    if not token_id:
+        return None</code></pre>
+
+                <p>
+                    If the request does not contain valid Bearer
+                    credentials, the function returns
+                    <code>None</code>. Otherwise, I extract the
+                    actual token using <code>credentials.credentials</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Hashing the Received Token</h2>
+
+                <p>
+                    I store only SHA-256 token hashes in my database,
+                    not the original tokens.
+                </p>
+
+                <p>
+                    Therefore, when a token arrives from the client,
+                    I hash it again using my <code>hashToken()</code>
+                    function.
+                </p>
+
+                <pre><code>token_hash = hashToken(token_id)</code></pre>
+
+                <p>
+                    This produces the same hash that was stored
+                    during login, provided the received token is
+                    the original token.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Finding the Matching Session</h2>
+
+                <p>
+                    After calculating the hash, I query the
+                    <code>UserSession</code> table to find a matching
+                    active session.
+                </p>
+
+                <pre><code>session = db.scalar(
+    select(UserSession).where(
+        UserSession.token_hash == token_hash,
+        UserSession.is_revoked.is_(False),
+        UserSession.expires_at > datetime.now(timezone.utc)
+    )
+)</code></pre>
+
+                <p>
+                    I included three conditions in this query.
+                </p>
+
+                <ul>
+                    <li>
+                        <code>UserSession.token_hash == token_hash</code>
+                        checks whether the received token matches a
+                        stored session.
+                    </li>
+                    <li>
+                        <code>UserSession.is_revoked.is_(False)</code>
+                        ensures that the session has not been revoked.
+                    </li>
+                    <li>
+                        <code>UserSession.expires_at > datetime.now(timezone.utc)</code>
+                        checks that the session has not expired.
+                    </li>
+                </ul>
+
+                <p>
+                    I used <code>db.scalar()</code> to retrieve the
+                    matching session object. If no record satisfies
+                    all three conditions, the result is
+                    <code>None</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Handling Database Errors</h2>
+
+                <p>
+                    Since the validation process requires a database
+                    query, I also handled possible SQLAlchemy errors.
+                </p>
+
+                <pre><code>except SQLAlchemyError as exc:
+    raise HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail="Failed to retrieve authenticated session"
+    ) from exc</code></pre>
+
+                <p>
+                    If the database query fails, I return an HTTP
+                    500 response instead of treating the database
+                    failure as an invalid token.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Returning the Validated Session</h2>
+
+                <p>
+                    If a matching session is found, I return the
+                    session object:
+                </p>
+
+                <pre><code>return session</code></pre>
+
+                <p>
+                    Other authentication functions can then use
+                    this result to identify the user associated
+                    with the session.
+                </p>
+
+                <p>
+                    If no valid session is found, the function
+                    returns <code>None</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. What I Learned</h2>
+
+                <p>
+                    Implementing session validation helped me
+                    understand that authentication tokens need
+                    to be checked against the current state of
+                    their associated sessions.
+                </p>
+
+                <p>
+                    I learned how to combine SQLAlchemy queries
+                    with multiple conditions to validate a
+                    session based on its token hash, revocation
+                    status, and expiry time.
+                </p>
+
+                <p>
+                    I also understood why token extraction,
+                    token hashing, and session validation should
+                    be separate steps in an authentication flow.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    The <code>getCurrentSession()</code> function
+                    became an important part of my authentication
+                    system. It checks whether an incoming token
+                    belongs to a session that is still active
+                    and valid.
+                </p>
+
+                <p>
+                    This allowed me to build authentication around
+                    database-backed sessions rather than simply
+                    trusting the presence of a token in a request.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

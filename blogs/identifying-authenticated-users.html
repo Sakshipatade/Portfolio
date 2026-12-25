@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I identify authenticated users in FastAPI using database-backed sessions and SQLAlchemy.">
+
+    <title>Identifying Authenticated Users | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+
+                <h1>Identifying Authenticated Users with FastAPI and SQLAlchemy</h1>
+
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | PostgreSQL
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    In my previous article, I explained how I validate
+                    an incoming Bearer token using the
+                    <code>getCurrentSession()</code> function.
+                </p>
+
+                <p>
+                    Once a valid session is found, the next step is
+                    to identify the user associated with that session.
+                    A session record contains the <code>user_id</code>
+                    of the user who logged in.
+                </p>
+
+                <p>
+                    I created another function called
+                    <code>getCurrentUser()</code> to retrieve that
+                    user from the database.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Understanding the Relationship Between Sessions and Users</h2>
+
+                <p>
+                    In my application, each session record is linked
+                    to a user through the <code>user_id</code> foreign
+                    key.
+                </p>
+
+                <p>
+                    This means that after validating a session, I can
+                    use its <code>user_id</code> to retrieve the
+                    corresponding user.
+                </p>
+
+                <p>
+                    Instead of asking the client to send a user ID
+                    with every authenticated request, I identify
+                    the user using the validated session.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Using getCurrentSession() as a Dependency</h2>
+
+                <p>
+                    I used FastAPI's <code>Depends()</code> to inject
+                    the result of <code>getCurrentSession()</code>
+                    into <code>getCurrentUser()</code>.
+                </p>
+
+                <pre><code>def getCurrentUser(
+    db: dbSession,
+    session: UserSession | None = Depends(getCurrentSession)
+):
+    if session is None:
+        return None</code></pre>
+
+                <p>
+                    FastAPI first executes
+                    <code>getCurrentSession()</code>. If it finds
+                    a valid session, that session object is passed
+                    to <code>getCurrentUser()</code>.
+                </p>
+
+                <p>
+                    If no valid session exists, the function returns
+                    <code>None</code> because there is no authenticated
+                    session from which to identify a user.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Retrieving the User from PostgreSQL</h2>
+
+                <p>
+                    After receiving the session, I use its
+                    <code>user_id</code> to query the User table.
+                </p>
+
+                <pre><code>user = db.scalar(
+    select(User).where(
+        User.user_id == session.user_id
+    )
+)</code></pre>
+
+                <p>
+                    I used <code>db.scalar()</code> to retrieve
+                    the matching user object.
+                </p>
+
+                <p>
+                    If the query does not find a user, the function
+                    returns <code>None</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Checking Whether the User Is Active</h2>
+
+                <p>
+                    Finding a user record does not automatically
+                    mean that the account should be allowed to
+                    access the application.
+                </p>
+
+                <p>
+                    My User model includes an <code>is_active</code>
+                    field. I check this field before returning
+                    the user.
+                </p>
+
+                <pre><code>if user is None or not user.is_active:
+    return None
+
+return user</code></pre>
+
+                <p>
+                    If the user does not exist or the account is
+                    inactive, the function returns
+                    <code>None</code>. Otherwise, it returns the
+                    user object.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Handling Database Errors</h2>
+
+                <p>
+                    I wrapped the database query in a
+                    <code>try-except</code> block to handle
+                    SQLAlchemy errors.
+                </p>
+
+                <pre><code>try:
+    user = db.scalar(
+        select(User).where(
+            User.user_id == session.user_id
+        )
+    )
+
+    if user is None or not user.is_active:
+        return None
+
+    return user
+
+except SQLAlchemyError as exc:
+    raise HTTPException(
+        status_code=500,
+        detail="Failed to retrieve authenticated user"
+    ) from exc</code></pre>
+
+                <p>
+                    This allows me to distinguish between an
+                    unavailable or inactive user and a database
+                    operation failure.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. Why I Created a Separate Function</h2>
+
+                <p>
+                    I could have written the session validation
+                    and user retrieval logic together. However,
+                    keeping them separate makes each function
+                    responsible for one task.
+                </p>
+
+                <ul>
+                    <li>
+                        <code>getCurrentSession()</code> checks
+                        whether the incoming token belongs to
+                        a valid session.
+                    </li>
+                    <li>
+                        <code>getCurrentUser()</code> retrieves
+                        the user associated with that session
+                        and checks whether the account is active.
+                    </li>
+                </ul>
+
+                <p>
+                    I can then reuse <code>getCurrentUser()</code>
+                    in endpoints that need the currently
+                    authenticated user.
+                </p>
+            </section>
+
+            <section>
+                <h2>7. What I Learned</h2>
+
+                <p>
+                    While implementing this function, I understood
+                    how multiple FastAPI dependencies can work
+                    together.
+                </p>
+
+                <p>
+                    I also learned how a foreign key relationship
+                    between users and sessions helps the backend
+                    identify the user without relying on a
+                    user ID supplied by the client.
+                </p>
+
+                <p>
+                    Separating session validation from user
+                    retrieval made the authentication flow
+                    easier to understand and maintain.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    The <code>getCurrentUser()</code> function
+                    connects session validation with user
+                    identification. It retrieves the user
+                    associated with a valid session and checks
+                    whether the account is active.
+                </p>
+
+                <p>
+                    This function became useful throughout my
+                    application wherever I needed to identify
+                    the currently authenticated user.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>
