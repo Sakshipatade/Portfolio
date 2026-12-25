@@ -15,6 +15,7 @@
 .blog-header > p:last-child {
     color: var(--muted);
     max-width: 700px;
+    line-height: 1.8;
 }
 
 .blogs-grid {
@@ -76,20 +77,37 @@
     color: var(--muted);
 }
 
-.blog-footer a,
+/* Read Article Button */
+
+.blog-footer a {
+    display: inline-block;
+    padding: 9px 15px;
+    background: var(--accent);
+    color: var(--white);
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+.blog-footer a:hover {
+    background: transparent;
+    color: var(--accent);
+}
+
+
+/* Back to Portfolio Link */
+
 .back-home {
     color: var(--accent);
     font-weight: 600;
+    text-decoration: none;
 }
 
-.blog-footer a:hover,
 .back-home:hover {
     text-decoration: underline;
-}
-
-.all-blogs-link {
-    margin-top: 35px;
-    text-align: center;
 }
 
 
@@ -232,6 +250,10 @@
 
     .blog-card {
         min-height: 270px;
+    }
+
+    .blog-footer {
+        align-items: flex-start;
     }
 
     .article-container {
