@@ -1,0 +1,567 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I implemented token-based authentication, password hashing, and database-backed sessions using FastAPI and PostgreSQL.">
+
+    <title>Token-Based Authentication | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+                <h1>Implementing Token-Based Authentication with FastAPI</h1>
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | PostgreSQL | Authentication
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    While building the backend of my social networking
+                    application, I needed a way to authenticate users and
+                    protect endpoints that should only be accessible to
+                    logged-in users.
+                </p>
+
+                <p>
+                    I implemented token-based authentication using FastAPI.
+                    Instead of keeping login information only in memory,
+                    I used PostgreSQL to store and manage user sessions.
+                    This allowed me to validate sessions, handle logout,
+                    and revoke sessions when required.
+                </p>
+
+                <p>
+                    In this article, I'll explain how I implemented password
+                    hashing, generated authentication tokens, stored token
+                    hashes in the database, and protected API endpoints.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Hashing User Passwords</h2>
+
+                <p>
+                    I started with password security. Storing passwords
+                    directly in the database is not a good practice, so
+                    I used <code>pwdlib</code> to hash passwords before
+                    saving them.
+                </p>
+
+                <p>
+                    I created a separate <code>security.py</code> file
+                    to keep password and token-related functions in one
+                    place.
+                </p>
+
+                <pre><code>from pwdlib import PasswordHash
+
+passwordHash = PasswordHash.recommended()
+
+
+def hashPassword(password: str) -> str:
+    return passwordHash.hash(password)
+
+
+def verifyPassword(
+    plain_password: str,
+    hashedPassword: str
+) -> bool:
+    return passwordHash.verify(
+        plain_password,
+        hashedPassword
+    )</code></pre>
+
+                <p>
+                    I used <code>PasswordHash.recommended()</code> to
+                    configure a recommended password hashing algorithm
+                    provided by the library.
+                </p>
+
+                <p>
+                    When a user registers, I call
+                    <code>hashPassword()</code> and store the resulting
+                    hash instead of the original password.
+                </p>
+
+                <p>
+                    During login, I use <code>verifyPassword()</code>
+                    to compare the entered password with the stored
+                    hash. I don't need to decrypt the password because
+                    password hashing is designed for verification rather
+                    than recovery of the original password.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Generating and Hashing Authentication Tokens</h2>
+
+                <p>
+                    After verifying the user's credentials, I needed
+                    to generate a token that the client could send with
+                    future API requests.
+                </p>
+
+                <p>
+                    I used Python's built-in <code>secrets</code> module
+                    to generate a cryptographically secure random token.
+                </p>
+
+                <pre><code>import secrets
+
+token = secrets.token_urlsafe(32)</code></pre>
+
+                <p>
+                    The generated token is returned to the client and
+                    used as a Bearer token when accessing protected
+                    endpoints.
+                </p>
+
+                <p>
+                    However, I didn't want to store the original token
+                    directly in my database. So I used SHA-256 to create
+                    a hash of the token.
+                </p>
+
+                <pre><code>import hashlib
+
+def hashToken(token: str) -> str:
+    return hashlib.sha256(
+        token.encode()
+    ).hexdigest()</code></pre>
+
+                <p>
+                    The client keeps the original token, while my
+                    database stores only its hash. When the client
+                    sends the token again, I hash it and compare
+                    the result with the stored value.
+                </p>
+
+                <p>
+                    This way, the original authentication token is
+                    not stored in the database.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Creating a Database-Backed Session</h2>
+
+                <p>
+                    I created a separate <code>UserSession</code> model
+                    to manage authenticated sessions.
+                </p>
+
+                <p>
+                    Each session stores the associated user ID, token
+                    hash, creation time, expiry time, and a boolean
+                    value indicating whether the session has been
+                    revoked.
+                </p>
+
+                <p>
+                    This gave me more control over authentication
+                    compared with simply generating a token and
+                    keeping it on the client.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Implementing the Login Endpoint</h2>
+
+                <p>
+                    I created a <code>POST /auth/login</code> endpoint
+                    to authenticate users.
+                </p>
+
+                <p>
+                    First, I retrieve the user from the database using
+                    their username. Then I check whether the user exists,
+                    whether the account is active, and whether the
+                    entered password matches the stored password hash.
+                </p>
+
+                <p>
+                    Once the credentials are verified, I create a
+                    new session.
+                </p>
+
+                <pre><code># Generate a secure random token
+token = secrets.token_urlsafe(32)
+
+# Store only the SHA-256 hash
+token_hash = hashToken(token)
+
+# Session expires after seven days
+expires_at = (
+    datetime.now(timezone.utc)
+    + timedelta(days=7)
+)
+
+new_session = UserSession(
+    user_id=user.user_id,
+    token_hash=token_hash,
+    expires_at=expires_at
+)
+
+db.add(new_session)
+db.commit()</code></pre>
+
+                <p>
+                    I set the session expiry to seven days. I also
+                    revoke the user's previous active sessions during
+                    login before creating the new session.
+                </p>
+
+                <p>
+                    This means my current implementation allows only
+                    one active session per user through the login flow.
+                </p>
+
+                <p>
+                    Finally, I return the token to the client:
+                </p>
+
+                <pre><code>return JSONResponse(
+    content={
+        "msg": "login successful",
+        "token": f"Bearer {token}"
+    },
+    status_code=200
+)</code></pre>
+
+                <p>
+                    The client can use this token in the
+                    <code>Authorization</code> header when making
+                    authenticated API requests.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Validating the Authentication Session</h2>
+
+                <p>
+                    Generating a token during login is only one part
+                    of authentication. I also needed to validate that
+                    token whenever a user accessed a protected endpoint.
+                </p>
+
+                <p>
+                    For this, I used FastAPI's
+                    <code>HTTPBearer</code> security utility.
+                </p>
+
+                <pre><code>security = HTTPBearer(auto_error=False)</code></pre>
+
+                <p>
+                    I set <code>auto_error=False</code> so that a missing
+                    authentication credential doesn't automatically
+                    raise an exception inside the security dependency.
+                    Instead, I handle the missing credential in my own
+                    authentication logic.
+                </p>
+
+                <p>
+                    I created a dependency called
+                    <code>getCurrentSession()</code>.
+                </p>
+
+                <pre><code>def getCurrentSession(
+    db: dbSession,
+    credentials: HTTPAuthorizationCredentials | None =
+        Depends(security)
+):
+    if credentials is None:
+        return None
+
+    token_id = credentials.credentials
+
+    if not token_id:
+        return None
+
+    token_hash = hashToken(token_id)
+
+    session = db.scalar(
+        select(UserSession).where(
+            UserSession.token_hash == token_hash,
+            UserSession.is_revoked.is_(False),
+            UserSession.expires_at >
+                datetime.now(timezone.utc)
+        )
+    )
+
+    return session</code></pre>
+
+                <p>
+                    Here is what happens:
+                </p>
+
+                <ul>
+                    <li>FastAPI extracts the Bearer token from the Authorization header.</li>
+                    <li>I hash the received token using SHA-256.</li>
+                    <li>I search for a matching session in the database.</li>
+                    <li>I check that the session has not been revoked.</li>
+                    <li>I also check that its expiry time is still in the future.</li>
+                </ul>
+
+                <p>
+                    If all these conditions are satisfied, the
+                    authenticated session is returned. Otherwise,
+                    the function returns <code>None</code>.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. Identifying the Currently Logged-In User</h2>
+
+                <p>
+                    After validating the session, I needed to identify
+                    which user was associated with it.
+                </p>
+
+                <p>
+                    I created another dependency called
+                    <code>getCurrentUser()</code>.
+                </p>
+
+                <pre><code>def getCurrentUser(
+    db: dbSession,
+    current_session: UserSession | None =
+        Depends(getCurrentSession)
+):
+    if current_session is None:
+        return None
+
+    user = db.scalar(
+        select(User).where(
+            User.user_id == current_session.user_id
+        )
+    )
+
+    if user is None or not user.is_active:
+        return None
+
+    return user</code></pre>
+
+                <p>
+                    This function depends on
+                    <code>getCurrentSession()</code>. If there is no
+                    valid session, it returns <code>None</code>.
+                </p>
+
+                <p>
+                    Otherwise, it retrieves the user associated with
+                    the session and checks whether the account is
+                    active.
+                </p>
+
+                <p>
+                    I can then reuse this dependency in different
+                    API endpoints instead of repeating the complete
+                    authentication process.
+                </p>
+            </section>
+
+            <section>
+                <h2>7. Protecting API Endpoints</h2>
+
+                <p>
+                    Once I had <code>getCurrentUser()</code>, I could
+                    use it as a dependency wherever authentication
+                    was required.
+                </p>
+
+                <pre><code>@router.post("/posts")
+def createPost(
+    post: PostCreate,
+    db: dbSession,
+    current_user: User | None =
+        Depends(getCurrentUser)
+):
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User is unauthorized"
+        )
+
+    # Continue with post creation...</code></pre>
+
+                <p>
+                    This ensures that a user must have a valid
+                    authenticated session before creating a post.
+                </p>
+
+                <p>
+                    I also used the currently authenticated user
+                    to check ownership when updating or deleting
+                    posts and comments. Authentication identifies
+                    the user, while ownership checks determine
+                    whether that user is allowed to perform a
+                    particular operation.
+                </p>
+            </section>
+
+            <section>
+                <h2>8. Implementing Logout</h2>
+
+                <p>
+                    I implemented two logout operations in my
+                    authentication router.
+                </p>
+
+                <h3>Logout from the Current Session</h3>
+
+                <p>
+                    For <code>POST /auth/logout</code>, I retrieve
+                    the current authenticated session and update
+                    its <code>is_revoked</code> value to
+                    <code>True</code>.
+                </p>
+
+                <pre><code>current_session.is_revoked = True
+db.commit()</code></pre>
+
+                <p>
+                    After this update, the session will no longer
+                    pass the validation checks in
+                    <code>getCurrentSession()</code>.
+                </p>
+
+                <h3>Logout from All Sessions</h3>
+
+                <p>
+                    I also implemented
+                    <code>POST /auth/logout-all</code> to revoke
+                    every active session belonging to the currently
+                    authenticated user.
+                </p>
+
+                <pre><code>result = db.execute(
+    update(UserSession)
+    .where(
+        UserSession.user_id == current_user.user_id,
+        UserSession.is_revoked.is_(False)
+    )
+    .values(is_revoked=True)
+)
+
+revoked_count = result.rowcount
+db.commit()</code></pre>
+
+                <p>
+                    Here, I use an SQLAlchemy update statement to
+                    mark all active sessions of that user as revoked.
+                    I also retrieve the number of affected rows and
+                    return it in the response.
+                </p>
+
+                <p>
+                    This gives users the ability to invalidate
+                    all their existing sessions instead of
+                    logging out only from the current session.
+                </p>
+            </section>
+
+            <section>
+                <h2>9. Handling Database Errors</h2>
+
+                <p>
+                    While working with database operations, I also
+                    handled SQLAlchemy exceptions using
+                    <code>try-except</code> blocks.
+                </p>
+
+                <p>
+                    For operations that modify data, such as creating
+                    or revoking sessions, I used
+                    <code>db.rollback()</code> if a database error
+                    occurred before the transaction was committed.
+                </p>
+
+                <p>
+                    I also returned appropriate HTTP status codes
+                    for different situations, such as:
+                </p>
+
+                <ul>
+                    <li><code>200 OK</code> for successful login and logout.</li>
+                    <li><code>401 Unauthorized</code> when no valid session exists.</li>
+                    <li><code>403 Forbidden</code> when an account is inactive.</li>
+                    <li><code>404 Not Found</code> when the requested user doesn't exist.</li>
+                    <li><code>500 Internal Server Error</code> when a database operation fails.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>10. What I Learned</h2>
+
+                <p>
+                    Implementing authentication helped me understand
+                    that login is not just about checking a username
+                    and password. I also needed to manage what happens
+                    after a user successfully logs in.
+                </p>
+
+                <p>
+                    I learned how to hash passwords, generate secure
+                    random tokens, store token hashes, validate
+                    sessions using database queries, and revoke
+                    sessions during logout.
+                </p>
+
+                <p>
+                    I also understood how FastAPI dependencies can
+                    be reused to authenticate users across multiple
+                    endpoints without repeating the same logic.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    Building token-based authentication was an
+                    important part of developing my backend
+                    application. Using FastAPI dependencies along
+                    with PostgreSQL sessions helped me organize
+                    authentication and session management into
+                    separate, reusable functions.
+                </p>
+
+                <p>
+                    This implementation gave me practical experience
+                    with password security, Bearer token authentication,
+                    database-backed sessions, and access control
+                    in a real backend project.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>

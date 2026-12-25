@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="How I connected PostgreSQL with FastAPI using SQLAlchemy ORM, created database models, and managed database sessions.">
+
+    <title>Working with SQLAlchemy ORM | Sakshi Patade</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/blog.css">
+</head>
+
+<body>
+
+    <main class="article-container">
+
+        <a href="../index.html#blogs" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+        <article class="article-content">
+
+            <header class="article-header">
+                <p class="article-category">Backend Development</p>
+                <h1>Working with SQLAlchemy ORM and PostgreSQL</h1>
+                <p class="article-meta">
+                    By Sakshi Patade | Python | FastAPI | SQLAlchemy | PostgreSQL
+                </p>
+            </header>
+
+            <section>
+                <h2>Introduction</h2>
+
+                <p>
+                    When I started building the backend of my social networking
+                    application, I needed a way to store users, posts, comments,
+                    and login sessions permanently. Instead of keeping this
+                    information in Python dictionaries, I decided to use
+                    PostgreSQL as my database.
+                </p>
+
+                <p>
+                    To communicate with PostgreSQL from my FastAPI application,
+                    I used SQLAlchemy ORM. It allowed me to work with database
+                    records through Python classes and objects instead of
+                    writing raw SQL queries for every operation.
+                </p>
+
+                <p>
+                    In this article, I'll explain how I configured the database,
+                    created my models, and connected the related tables.
+                </p>
+            </section>
+
+            <section>
+                <h2>1. Configuring the Database Connection</h2>
+
+                <p>
+                    I started by creating a separate database configuration
+                    file. I used <code>python-dotenv</code> to load my database
+                    URL from an environment file rather than writing database
+                    credentials directly in my Python code.
+                </p>
+
+                <pre><code>import os
+from dotenv import load_dotenv
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+load_dotenv(".env.local")
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL is None:
+    raise ValueError("DATABASE_URL is not set in .env file")
+
+engine = create_engine(DATABASE_URL)
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autocommit=False,
+    autoflush=False,
+    expire_on_commit=False
+)</code></pre>
+
+                <p>
+                    Here, <code>create_engine()</code> creates the SQLAlchemy
+                    engine, which manages the connection pool used to
+                    communicate with the database.
+                </p>
+
+                <p>
+                    I then created <code>SessionLocal</code> using
+                    <code>sessionmaker()</code>. It acts as a factory for
+                    creating database sessions. I use these sessions whenever
+                    an API endpoint needs to read or modify database records.
+                </p>
+
+                <p>
+                    I also kept <code>autocommit</code> and
+                    <code>autoflush</code> disabled so that I could control
+                    when changes are committed to the database.
+                    <code>expire_on_commit=False</code> allows already-loaded
+                    object attributes to remain accessible after a commit.
+                </p>
+            </section>
+
+            <section>
+                <h2>2. Managing Database Sessions</h2>
+
+                <p>
+                    Creating a database session is only one part of the
+                    process. I also needed to make sure that every session
+                    was closed after an API request finished.
+                </p>
+
+                <p>
+                    For this, I created a <code>get_db()</code> function:
+                </p>
+
+                <pre><code>def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()</code></pre>
+
+                <p>
+                    I used <code>yield</code> because FastAPI supports
+                    dependencies that provide a resource before an endpoint
+                    runs and perform cleanup afterward.
+                </p>
+
+                <p>
+                    The session is created first and provided to the endpoint.
+                    Once the request finishes, the <code>finally</code> block
+                    executes and closes the session, even if an error occurs.
+                </p>
+
+                <p>
+                    This helped me keep database session management in one
+                    place instead of repeating the same setup and cleanup
+                    code in every endpoint.
+                </p>
+            </section>
+
+            <section>
+                <h2>3. Creating a Common Base Class</h2>
+
+                <p>
+                    Before defining my database tables, I created a common
+                    base class using SQLAlchemy's <code>DeclarativeBase</code>.
+                </p>
+
+                <pre><code>from sqlalchemy.orm import DeclarativeBase
+
+class Base(DeclarativeBase):
+    pass</code></pre>
+
+                <p>
+                    All my database models inherit from this
+                    <code>Base</code> class. SQLAlchemy uses it to keep track
+                    of the table definitions and their metadata.
+                </p>
+
+                <p>
+                    This gave me one shared base for defining the users,
+                    posts, comments, and user sessions tables.
+                </p>
+            </section>
+
+            <section>
+                <h2>4. Defining Database Models</h2>
+
+                <p>
+                    Instead of creating tables manually, I defined Python
+                    classes for each table. SQLAlchemy ORM maps these classes
+                    to database tables.
+                </p>
+
+                <h3>User Model</h3>
+
+                <pre><code>class User(Base):
+    __tablename__ = "users"
+
+    user_id: Mapped[int] = mapped_column(
+        Identity(always=True), primary_key=True
+    )
+    username: Mapped[str] = mapped_column(
+        String(50), unique=True
+    )
+    password: Mapped[str] = mapped_column(String(250))
+
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, server_default=true()
+    )
+
+    posts: Mapped[list["Post"]] = relationship(
+        back_populates="user"
+    )
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="user"
+    )</code></pre>
+
+                <p>
+                    The <code>__tablename__</code> attribute specifies the
+                    database table name. I used <code>mapped_column()</code>
+                    to define each column and its database type.
+                </p>
+
+                <p>
+                    I used <code>Mapped</code> type annotations to describe
+                    the expected Python types of my model attributes.
+                    For example, <code>user_id</code> is an integer and
+                    <code>username</code> is a string.
+                </p>
+
+                <p>
+                    I also used <code>Identity(always=True)</code> for the
+                    primary key, so the database generates its identity
+                    value. The username is unique, and
+                    <code>server_default=func.now()</code> lets the database
+                    provide the creation timestamp.
+                </p>
+
+                <h3>Post Model</h3>
+
+                <pre><code>class Post(Base):
+    __tablename__ = "posts"
+
+    post_id: Mapped[int] = mapped_column(
+        Identity(always=True), primary_key=True
+    )
+    content: Mapped[str] = mapped_column(Text)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE")
+    )
+
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="posts"
+    )
+    comments: Mapped[list["Comment"]] = relationship(
+        back_populates="post"
+    )</code></pre>
+
+                <p>
+                    A post belongs to a user, so I added
+                    <code>user_id</code> as a foreign key referencing
+                    <code>users.user_id</code>.
+                </p>
+
+                <p>
+                    I also used <code>Text</code> for post content because
+                    the content can be longer than a short fixed-length
+                    string.
+                </p>
+
+                <h3>Comment Model</h3>
+
+                <p>
+                    Comments are connected to both the user who wrote them
+                    and the post they belong to.
+                </p>
+
+                <pre><code>class Comment(Base):
+    __tablename__ = "comments"
+
+    comment_id: Mapped[int] = mapped_column(
+        Identity(always=True), primary_key=True
+    )
+    comment_content: Mapped[str] = mapped_column(Text)
+
+    post_id: Mapped[int] = mapped_column(
+        ForeignKey("posts.post_id", ondelete="CASCADE")
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE")
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="comments"
+    )
+    post: Mapped["Post"] = relationship(
+        back_populates="comments"
+    )</code></pre>
+
+                <p>
+                    The two foreign keys establish the database relationships.
+                    The <code>user</code> and <code>post</code> relationships
+                    allow me to access the related Python objects through
+                    SQLAlchemy ORM.
+                </p>
+            </section>
+
+            <section>
+                <h2>5. Understanding Foreign Keys and Relationships</h2>
+
+                <p>
+                    One important thing I learned while working with SQLAlchemy
+                    was the difference between <code>ForeignKey</code> and
+                    <code>relationship()</code>.
+                </p>
+
+                <p>
+                    A foreign key establishes a connection between tables
+                    at the database level. For example, the
+                    <code>user_id</code> column in the posts table references
+                    the primary key in the users table.
+                </p>
+
+                <p>
+                    On the other hand, <code>relationship()</code> provides
+                    an ORM-level way to navigate between related objects.
+                    I used <code>back_populates</code> on both sides to
+                    connect the corresponding relationships.
+                </p>
+
+                <p>
+                    For example, a user can access their posts through
+                    <code>user.posts</code>, and a post can access its author
+                    through <code>post.user</code>.
+                </p>
+
+                <p>
+                    I also used <code>ondelete="CASCADE"</code> in my
+                    foreign keys. This tells the database to delete dependent
+                    records when their referenced record is deleted.
+                </p>
+            </section>
+
+            <section>
+                <h2>6. Creating the User Session Model</h2>
+
+                <p>
+                    Apart from users, posts, and comments, my application
+                    also needed to manage login sessions. So I created a
+                    separate <code>UserSession</code> model.
+                </p>
+
+                <p>
+                    It stores the user associated with a session, a token
+                    hash, the creation and expiry timestamps, and whether
+                    the session has been revoked.
+                </p>
+
+                <pre><code>class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    session_id: Mapped[int] = mapped_column(
+        Identity(always=True), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE")
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
+    is_revoked: Mapped[bool] = mapped_column(
+        Boolean, server_default=false()
+    )</code></pre>
+
+                <p>
+                    Keeping session information in its own table allowed
+                    me to manage active, expired, and revoked sessions
+                    using database records.
+                </p>
+            </section>
+
+            <section>
+                <h2>7. Registering the Models</h2>
+
+                <p>
+                    I also created an <code>__init__.py</code> file inside
+                    my models package.
+                </p>
+
+                <pre><code>from tweet.models.user import User
+from tweet.models.post import Post
+from tweet.models.comment import Comment
+from tweet.models.base import Base
+from tweet.models.session import UserSession</code></pre>
+
+                <p>
+                    Importing these models ensures that their table
+                    definitions are registered in <code>Base.metadata</code>.
+                    This is important when SQLAlchemy needs to work with
+                    the metadata for all the models.
+                </p>
+            </section>
+
+            <section>
+                <h2>8. Using SQLAlchemy in API Endpoints</h2>
+
+                <p>
+                    After setting up the database and models, I started
+                    using SQLAlchemy sessions in my FastAPI routers.
+                </p>
+
+                <p>
+                    For example, when creating a post, I used the database
+                    session to create and save a <code>Post</code> object.
+                </p>
+
+                <pre><code>post = Post(
+    content=post_data.content,
+    user_id=current_user.user_id
+)
+
+db.add(post)
+db.commit()
+db.refresh(post)</code></pre>
+
+                <p>
+                    Here is what each operation does:
+                </p>
+
+                <ul>
+                    <li><code>db.add()</code> adds the new object to the session.</li>
+                    <li><code>db.commit()</code> commits the transaction to the database.</li>
+                    <li><code>db.refresh()</code> reloads the object with its current database values.</li>
+                </ul>
+
+                <p>
+                    For reading records, I used SQLAlchemy's
+                    <code>select()</code> statements along with
+                    <code>db.scalars()</code>. This allowed me to retrieve
+                    records as model objects.
+                </p>
+            </section>
+
+            <section>
+                <h2>9. What I Learned</h2>
+
+                <p>
+                    Working with SQLAlchemy helped me understand how a
+                    backend application communicates with a relational
+                    database through an ORM.
+                </p>
+
+                <p>
+                    I learned how to configure an engine, create and manage
+                    sessions, define models using typed mappings, connect
+                    tables using foreign keys, and navigate relationships
+                    between objects.
+                </p>
+
+                <p>
+                    I also understood why separating database configuration,
+                    models, and API routes makes the project easier to
+                    organize and maintain.
+                </p>
+            </section>
+
+            <section>
+                <h2>Conclusion</h2>
+
+                <p>
+                    SQLAlchemy became an important part of my FastAPI
+                    application because it provided a structured way to
+                    work with PostgreSQL. Instead of handling database
+                    queries and connections in one large file, I separated
+                    the configuration, models, and database operations
+                    into different modules.
+                </p>
+
+                <p>
+                    This implementation gave me practical experience with
+                    database design and ORM concepts while building a
+                    real backend application.
+                </p>
+            </section>
+
+        </article>
+
+        <a href="../index.html" class="article-back">
+            ← Back to Portfolio
+        </a>
+
+    </main>
+
+</body>
+</html>
