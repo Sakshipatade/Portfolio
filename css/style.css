@@ -35,10 +35,6 @@ a {
     color: inherit;
 }
 
-.container {
-    width: min(1100px, 88%);
-    margin: auto;
-}
 
 
 /* Header and Navigation */
@@ -242,12 +238,6 @@ a {
     background: var(--surface);
 }
 
-.section-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.5rem;
-    line-height: 1.2;
-    margin-bottom: 35px;
-}
 
 p,
 .about-text,
@@ -294,38 +284,52 @@ p,
 }
 /* Skills Section */
 
-.skills-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
-}
-
-.skill-group {
-    padding: 25px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--white);
-}
-
-.skill-group h3 {
-    font-size: 1.3rem;
-    margin-bottom: 17px;
-}
-
-.tags {
+.skills-list {
     display: flex;
-    flex-wrap: wrap;
-    gap: 9px;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 850px;
 }
 
-.tags span {
-    display: inline-block;
-    padding: 6px 12px;
-    background: var(--surface);
-    border-radius: 4px;
-    color: #596273;
-    font-size: 0.78rem;
+.skill-item {
+    position: relative;
+    padding-left: 22px;
+    border-left: 3px solid var(--accent);
 }
+
+.skill-item h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 7px;
+}
+
+.skill-item p {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .skills-list {
+        gap: 24px;
+    }
+
+    .skill-item {
+        padding-left: 16px;
+    }
+
+    .skill-item h3 {
+        font-size: 1rem;
+    }
+
+    .skill-item p {
+        font-size: 0.88rem;
+    }
+}
+
 
 /* Projects Section */
 
@@ -539,35 +543,6 @@ p,
     text-decoration: underline;
 }
 
-/* Career Objective */
-
-.career-objective {
-    background-color: #f8f9fc;
-    padding: 70px 0;
-}
-
-.career-objective .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-}
-
-.career-objective .section-title {
-    width: 100%;
-    text-align: center;
-    margin: 0 auto 25px;
-}
-
-.career-text {
-    max-width: 800px;
-    width: 100%;
-    margin: 0 auto;
-    text-align: center;
-    font-size: 1.05rem;
-    line-height: 1.9;
-    color: #666;
-}
 
 /* Contact Section */
 
