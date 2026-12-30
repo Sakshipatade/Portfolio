@@ -735,9 +735,7 @@ p,
 
 
 
-/* =========================================
-   UPDATED NAVIGATION
-========================================= */
+/* UPDATED NAVIGATION */
 
 .header {
     background: rgba(255, 255, 255, 0.97);
@@ -770,9 +768,7 @@ p,
     background: var(--accent);
 }
 
-/* =========================================
-   CIRCULAR PROFILE IMAGE
-========================================= */
+/* CIRCULAR PROFILE IMAGE*/
 
 .hero-image {
     width: 320px;
@@ -789,10 +785,8 @@ p,
     box-shadow: 0 12px 35px rgba(37, 42, 53, 0.12);
 }
 
-/* =========================================
-   ABOUT ME TITLE UNDERLINE
-========================================= */
-/* About Me title underline */
+/* ABOUT ME TITLE UNDERLINE */
+
 
 #about .section-title {
     display: inline-block;
@@ -812,9 +806,7 @@ p,
     background: var(--accent);
 }
 
-/* =========================================
-   BLOGS BUTTON ON HOMEPAGE
-========================================= */
+/* BLOGS BUTTON ON HOMEPAGE*/
 
 .all-blogs-action {
     display: flex;
@@ -836,17 +828,13 @@ p,
     transform: translateX(5px);
 }
 
-/* =========================================
-   SCROLL POSITION FOR STICKY NAVBAR
-========================================= */
+/* SCROLL POSITION FOR STICKY NAVBAR */
 
 section[id] {
     scroll-margin-top: 90px;
 }
 
-/* =========================================
-   RESPONSIVE OVERRIDES
-========================================= */
+/*RESPONSIVE OVERRIDES */
 
 @media (max-width: 650px) {
 

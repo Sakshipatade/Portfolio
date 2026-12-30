@@ -1,7 +1,4 @@
-
-// =========================================
 // MOBILE NAVIGATION
-// =========================================
 
 const menuToggle = document.getElementById("menu-toggle");
 const navLinks = document.getElementById("nav-links");
@@ -35,9 +32,9 @@ if (menuToggle && navLinks) {
 }
 
 
-// =========================================
+
 // ACTIVE NAVIGATION ON SCROLL
-// =========================================
+
 
 const sections = document.querySelectorAll("main section[id]");
 const navigationLinks = document.querySelectorAll(
